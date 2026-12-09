@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mussie
+GenericName=Music Player
+Comment=Play your music with a 3D queue drum, synced lyrics and YouTube Music downloads
+Exec=mussie
+Icon=io.github.nikitapolakov547_cloud.Mussie
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;lyrics;youtube;mp3;flac;
+StartupWMClass=io.github.nikitapolakov547_cloud.Mussie
+StartupNotify=true

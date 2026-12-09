@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # The oldest supported runner: the binary then runs on any distro with
+    # glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, Arch...).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libglib2.0-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-bad1.0-dev \
+            libxkbcommon-dev libwayland-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --release --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        run: |
+          app_id="$(grep -oP 'pub const APP_ID: &str = "\K[^"]+' src/main.rs)"
+          mkdir -p dist/mussie
+          cp target/release/mussie dist/mussie/
+          cp data/mussie.desktop "dist/mussie/$app_id.desktop"
+          cp data/mussie.svg "dist/mussie/$app_id.svg"
+          cp README.md LICENSE dist/mussie/
+          tar -C dist -czf mussie-x86_64-linux.tar.gz mussie
+          sha256sum mussie-x86_64-linux.tar.gz > mussie-x86_64-linux.tar.gz.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mussie-x86_64-linux
+          path: mussie-x86_64-linux.tar.gz*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mussie-x86_64-linux.tar.gz
+            mussie-x86_64-linux.tar.gz.sha256
+          generate_release_notes: true
